@@ -1,6 +1,6 @@
 <?php
 require_once __DIR__.'/../includes/functions.php';require_admin();
-$eventCount=(int)$pdo->query("SELECT COUNT(*) FROM events")->fetchColumn();$bookingCount=(int)$pdo->query("SELECT COUNT(*) FROM bookings")->fetchColumn();$studentCount=(int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetchColumn();$revenue=(float)$pdo->query("SELECT COALESCE(SUM(total_price),0) FROM bookings WHERE status='confirmed'")->fetchColumn();
+$eventCount=(int)$pdo->query("SELECT COUNT(*) FROM events")->fetchColumn();$bookingCount=(int)$pdo->query("SELECT COUNT(*) FROM bookings")->fetchColumn();$studentCount=(int)$pdo->query("SELECT COUNT(*) FROM users WHERE role='student'")->fetchColumn();$revenue=(float)$pdo->query("SELECT COALESCE(SUM(total_amount),0) FROM bookings WHERE status='confirmed'")->fetchColumn();
 $pageTitle='Admin dashboard';require __DIR__.'/../includes/header.php';
 ?>
 <div class="content-container"><div class="page-heading"><span class="eyebrow">THE CONTROL ROOM</span><h1>Admin dashboard ✦</h1><p>Keep the campus calendar blooming.</p></div>
