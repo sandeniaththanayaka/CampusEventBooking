@@ -1,4 +1,8 @@
 .vscode/
 .env
+.env.*
+!.env.example
 .DS_Store
 *.log
+*.zip
+database/backups/
