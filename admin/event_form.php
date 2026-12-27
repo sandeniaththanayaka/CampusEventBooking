@@ -1,0 +1,19 @@
+<?php
+require_once __DIR__.'/../includes/functions.php';require_admin();
+$id=(int)($_GET['id']??0);$event=['title'=>'','description'=>'','category'=>'Workshop','venue'=>'','event_date'=>'','start_time'=>'09:00','end_time'=>'','seat_limit'=>30,'price'=>'0.00'];
+if($id){$s=$pdo->prepare("SELECT * FROM events WHERE id=?");$s->execute([$id]);$event=$s->fetch();if(!$event)exit('Event not found.');}
+$errors=[];
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf();foreach(['title','description','category','venue','event_date','start_time','seat_limit','price'] as $field)$event[$field]=trim($_POST[$field]??'');$event['end_time']=trim($_POST['end_time']??'');
+ if($event['title']===''||$event['description']===''||$event['venue']===''||$event['event_date']==='')$errors[]='Please complete all required fields.';
+ if((int)$event['seat_limit']<1||(float)$event['price']<0)$errors[]='Seat limit must be at least 1 and price cannot be negative.';
+ if(!$errors){$values=[$event['title'],$event['description'],$event['category'],$event['venue'],$event['event_date'],$event['start_time'],$event['end_time']?:null,(int)$event['seat_limit'],(float)$event['price']];if($id){$values[]=$id;$q=$pdo->prepare("UPDATE events SET title=?,description=?,category=?,venue=?,event_date=?,start_time=?,end_time=?,seat_limit=?,price=? WHERE id=?");}else{$q=$pdo->prepare("INSERT INTO events(title,description,category,venue,event_date,start_time,end_time,seat_limit,price) VALUES(?,?,?,?,?,?,?,?,?)");}$q->execute($values);set_flash('success',$id?'Event updated.':'New event created.');redirect('events.php');}}
+$pageTitle=$id?'Edit event':'Add event';require __DIR__.'/../includes/header.php';
+?>
+<div class="content-container"><div class="page-heading"><a href="events.php" class="text-link">← Back to events</a><h1><?=$id?'Edit event':'Add a new event'?></h1></div><div class="content-card"><?php foreach($errors as $err): ?><div class="alert alert-danger"><?=e($err)?></div><?php endforeach; ?><form method="post"><input type="hidden" name="csrf" value="<?=e(csrf_token())?>"><div class="row g-3">
+<div class="col-md-8"><label class="form-label">Event title *</label><input class="form-control" name="title" required value="<?=e($event['title'])?>"></div><div class="col-md-4"><label class="form-label">Category</label><select class="form-select" name="category"><?php foreach(['Workshop','Sports','Music','Technology','Community','Career','Other'] as $cat): ?><option <?=$event['category']===$cat?'selected':''?>><?=$cat?></option><?php endforeach; ?></select></div>
+<div class="col-12"><label class="form-label">Description *</label><textarea class="form-control" rows="4" name="description" required><?=e($event['description'])?></textarea></div>
+<div class="col-md-6"><label class="form-label">Venue *</label><input class="form-control" name="venue" required value="<?=e($event['venue'])?>"></div><div class="col-md-6"><label class="form-label">Event date *</label><input class="form-control" type="date" name="event_date" required value="<?=e($event['event_date'])?>"></div>
+<div class="col-md-4"><label class="form-label">Start time</label><input class="form-control" type="time" name="start_time" value="<?=e($event['start_time'])?>"></div><div class="col-md-4"><label class="form-label">End time</label><input class="form-control" type="time" name="end_time" value="<?=e($event['end_time'])?>"></div><div class="col-md-4"><label class="form-label">Seat limit</label><input class="form-control" type="number" min="1" name="seat_limit" required value="<?=e($event['seat_limit'])?>"></div>
+<div class="col-md-4"><label class="form-label">Price per seat (LKR)</label><input class="form-control" type="number" min="0" step=".01" name="price" required value="<?=e($event['price'])?>"></div>
+<div class="col-12"><button class="btn btn-primary"><?= $id?'Save changes':'Create event'?></button></div></div></form></div></div>
+<?php require __DIR__.'/../includes/footer.php'; ?>

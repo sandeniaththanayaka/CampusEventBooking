@@ -1,0 +1,8 @@
+<?php
+require_once __DIR__.'/../includes/functions.php';require_admin();
+if(isset($_GET['delete'])){verify_csrf();$id=(int)$_GET['delete'];$check=$pdo->prepare("SELECT COUNT(*) FROM bookings WHERE event_id=?");$check->execute([$id]);if($check->fetchColumn()>0){set_flash('danger','This event has bookings and cannot be deleted.');}else{$d=$pdo->prepare("DELETE FROM events WHERE id=?");$d->execute([$id]);set_flash('success','Event deleted.');}redirect('events.php');}
+$events=get_events($pdo,false);$pageTitle='Manage events';require __DIR__.'/../includes/header.php';
+?>
+<div class="content-container"><div class="page-heading d-flex justify-content-between align-items-end flex-wrap gap-3"><div><span class="eyebrow">ADMIN TOOLS</span><h1>Manage events</h1><p>Create and update your campus events.</p></div><a class="btn btn-primary" href="event_form.php">+ Add event</a></div>
+<div class="table-wrap"><table class="table"><thead><tr><th>Event</th><th>Date</th><th>Venue</th><th>Seats left</th><th>Actions</th></tr></thead><tbody><?php foreach($events as $ev): ?><tr><td class="fw-bold"><?=e($ev['title'])?></td><td><?=date('d M Y',strtotime($ev['event_date']))?></td><td><?=e($ev['venue'])?></td><td><?=$ev['seats_left']?> / <?=$ev['seat_limit']?></td><td><a class="btn btn-sm btn-soft" href="event_form.php?id=<?=$ev['id']?>">Edit</a> <a class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this event?')" href="events.php?delete=<?=$ev['id']?>&csrf=<?=e(csrf_token())?>">Delete</a></td></tr><?php endforeach; ?></tbody></table></div></div>
+<?php require __DIR__.'/../includes/footer.php'; ?>
