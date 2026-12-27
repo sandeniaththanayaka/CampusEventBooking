@@ -1,10 +1,9 @@
 
 <?php
-require_once __DIR__ . '/includes/functions.php';
 
-require_login();
+require_once __DIR__.'/../includes/functions.php';
 
-$user = current_user();
+require_admin();
 
 $sql = "
     SELECT
@@ -15,108 +14,126 @@ $sql = "
         b.total_amount,
         b.status,
         b.booked_at,
-        e.event_id,
+        u.full_name,
+        u.student_id,
         e.title,
-        e.category,
-        e.venue,
-        e.event_date,
-        e.start_time,
-        e.end_time
+        e.event_date
     FROM bookings b
+    INNER JOIN users u
+        ON b.user_id = u.user_id
     INNER JOIN events e
         ON b.event_id = e.event_id
-    WHERE b.user_id = ?
     ORDER BY b.booked_at DESC
 ";
 
-$stmt = $pdo->prepare($sql);
-$stmt->execute([$user['user_id']]);
-$bookings = $stmt->fetchAll();
+$bookings = $pdo->query($sql)->fetchAll();
 
-$pageTitle = 'My Bookings';
-require __DIR__ . '/includes/header.php';
+$pageTitle = 'Manage bookings';
+
+require __DIR__.'/../includes/header.php';
+
 ?>
 
-<div class="container py-5">
+<div class="content-container">
 
-    <h1 class="mb-2">My Bookings ♡</h1>
-    <p class="text-muted mb-4">
-        View your campus event bookings.
-    </p>
+    <div class="page-heading">
+
+        <span class="eyebrow">ADMIN TOOLS</span>
+
+        <h1>Manage bookings</h1>
+
+        <p>View all student bookings and reservations.</p>
+
+        <a class="btn btn-soft"
+           href="dashboard.php">
+            Back to dashboard
+        </a>
+
+    </div>
 
     <?php if (empty($bookings)): ?>
 
         <div class="alert alert-info">
-            You haven't booked any events yet.
-            <a href="index.php">Explore events</a>
+            No bookings available.
         </div>
 
     <?php else: ?>
 
-        <div class="row g-4">
+        <div class="table-wrap table-responsive">
 
-            <?php foreach ($bookings as $booking): ?>
+            <table class="table">
 
-                <div class="col-md-6">
+                <thead>
+                    <tr>
+                        <th>Booking ID</th>
+                        <th>Student</th>
+                        <th>Event</th>
+                        <th>Seats</th>
+                        <th>Discount</th>
+                        <th>Total (LKR)</th>
+                        <th>Status</th>
+                        <th>Booked Date</th>
+                    </tr>
+                </thead>
 
-                    <div class="card shadow-sm h-100">
-                        <div class="card-body">
+                <tbody>
 
-                            <h4>
-                                <?= e($booking['title']) ?>
-                            </h4>
+                <?php foreach ($bookings as $b): ?>
 
-                            <p class="text-muted">
-                                <?= e($booking['category']) ?>
-                            </p>
+                    <tr>
 
-                            <p>
-                                <strong>Date:</strong>
-                                <?= e($booking['event_date']) ?>
-                            </p>
+                        <td>#<?= (int)$b['booking_id'] ?></td>
 
-                            <p>
-                                <strong>Time:</strong>
-                                <?= date('g:i A', strtotime($booking['start_time'])) ?>
-                            </p>
+                        <td>
+                            <?= e($b['full_name']) ?>
+                            <div class="small text-muted">
+                                <?= e($b['student_id'] ?? '') ?>
+                            </div>
+                        </td>
 
-                            <p>
-                                <strong>Venue:</strong>
-                                <?= e($booking['venue']) ?>
-                            </p>
+                        <td>
 
-                            <hr>
+                            <?= e($b['title']) ?>
 
-                            <p>
-                                <strong>Seats:</strong>
-                                <?= (int)$booking['seats'] ?>
-                            </p>
+                            <div class="small text-muted">
+                                <?= e($b['event_date']) ?>
+                            </div>
 
-                            <p>
-                                <strong>Unit Price:</strong>
-                                Rs. <?= number_format((float)$booking['unit_price'], 2) ?>
-                            </p>
+                        </td>
 
-                            <p>
-                                <strong>Discount:</strong>
-                                <?= (int)$booking['discount_percent'] ?>%
-                            </p>
+                        <td><?= (int)$b['seats'] ?></td>
 
-                            <h5>
-                                Total: Rs.
-                                <?= number_format((float)$booking['total_amount'], 2) ?>
-                            </h5>
+                        <td><?= (int)$b['discount_percent'] ?>%</td>
 
-                            <span class="badge bg-<?= $booking['status'] === 'confirmed' ? 'success' : 'secondary' ?>">
-                                <?= e(ucfirst($booking['status'])) ?>
+                        <td>
+                            <?= number_format(
+                                (float)$b['total_amount'], 2
+                            ) ?>
+                        </td>
+
+                        <td>
+
+                            <span class="badge bg-<?= 
+                                $b['status'] === 'confirmed'
+                                ? 'success' : 'secondary' ?>">
+
+                                <?= e(ucfirst($b['status'])) ?>
+
                             </span>
 
-                        </div>
-                    </div>
+                        </td>
 
-                </div>
+                        <td>
+                            <?= e($b['booked_at']) ?>
+                        </td>
 
-            <?php endforeach; ?>
+                    </tr>
+
+                <?php endforeach; ?>
+
+                </tbody>
+
+            </table>
 
         </div>
 
@@ -124,4 +141,4 @@ require __DIR__ . '/includes/header.php';
 
 </div>
 
-<?php require __DIR__ . '/includes/footer.php'; ?>
+<?php require __DIR__.'/../includes/footer.php'; ?>
